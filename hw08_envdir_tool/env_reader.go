@@ -21,7 +21,7 @@ type EnvValue struct {
 func ReadDir(dir string) (Environment, error) {
 	envDir, err := os.ReadDir(dir)
 	if err != nil {
-		return nil, fmt.Errorf("Cannot read dir %s: %w", envDir, err)
+		return nil, fmt.Errorf("cannot read dir %s: %w", envDir, err)
 	}
 	env := make(Environment)
 	for _, item := range envDir {
@@ -34,8 +34,7 @@ func ReadDir(dir string) (Environment, error) {
 		}
 		data, err := os.ReadFile(filepath.Join(dir, fname))
 		if err != nil {
-			return nil, fmt.Errorf("Cannot read file %s: %w", fname, err)
-
+			return nil, fmt.Errorf("cannot read file %s: %w", fname, err)
 		}
 
 		if len(data) == 0 {
@@ -43,7 +42,7 @@ func ReadDir(dir string) (Environment, error) {
 			continue
 		}
 		binaryLine := bytes.SplitN(data, []byte("\n"), 2)[0]
-		binaryLine = bytes.Replace(binaryLine, []byte("\x00"), []byte("\n"), -1)
+		binaryLine = bytes.ReplaceAll(binaryLine, []byte("\x00"), []byte("\n"))
 		varValue := strings.TrimRight(string(binaryLine), " \t")
 		env[fname] = EnvValue{Value: varValue, NeedRemove: false}
 	}

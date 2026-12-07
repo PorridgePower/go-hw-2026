@@ -3,13 +3,11 @@ package main
 import (
 	"fmt"
 	"os"
-
-	"github.com/spf13/pflag"
 )
 
 func main() {
 	// $ go-envdir /path/to/env/dir command arg1 arg2
-	args := pflag.Args()
+	args := os.Args[1:]
 	if len(args) < 2 {
 		fmt.Println("Not enough args")
 		os.Exit(1)
