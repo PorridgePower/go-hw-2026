@@ -30,21 +30,12 @@ func RunCmd(cmd []string, env Environment) (returnCode int) {
 		}
 	}
 
-	// rc := command.Run()
-	//
-	//	if rc == nil {
-	//		return 0
-	//	}
-	//
-	// return rc.(exec.ExitError)
-
 	if err := command.Start(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error start command: %v", err)
 		return 1
 	}
 	if err := command.Wait(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error during exec command: %v", err)
-		return 1
 	}
 	rc := command.ProcessState.ExitCode()
 	return rc
