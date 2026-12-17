@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
@@ -21,6 +22,7 @@ func init() {
 }
 
 func main() {
+
 	flag.Parse()
 
 	if flag.Arg(0) == "version" {
@@ -28,7 +30,11 @@ func main() {
 		return
 	}
 
-	config := NewConfig()
+	config, err := NewConfig(configFile)
+	if err != nil {
+		os.Exit(1)
+	}
+	fmt.Printf("Loaded config: %+v\n", config)
 	logg := logger.New(config.Logger.Level)
 
 	storage := memorystorage.New()
