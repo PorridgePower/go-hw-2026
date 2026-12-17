@@ -37,12 +37,14 @@ func main() {
 	fmt.Printf("Loaded config: %+v\n", config)
 	logg := logger.New(config.Logger.Level)
 
+	rootCtx := context.Background()
+
 	storage := memorystorage.New()
 	calendar := app.New(logg, storage)
 
 	server := internalhttp.NewServer(logg, calendar)
 
-	ctx, cancel := signal.NotifyContext(context.Background(),
+	ctx, cancel := signal.NotifyContext(rootCtx,
 		syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
 	defer cancel()
 
@@ -53,14 +55,14 @@ func main() {
 		defer cancel()
 
 		if err := server.Stop(ctx); err != nil {
-			logg.Error("failed to stop http server: " + err.Error())
+			logg.Error(ctx, "failed to stop http server: "+err.Error())
 		}
 	}()
 
-	logg.Info("calendar is running...")
+	logg.Info(rootCtx, "calendar is running...")
 
 	if err := server.Start(ctx); err != nil {
-		logg.Error("failed to start http server: " + err.Error())
+		logg.Error(rootCtx, "failed to start http server: "+err.Error())
 		cancel()
 		os.Exit(1) //nolint:gocritic
 	}

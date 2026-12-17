@@ -7,7 +7,11 @@ import (
 type App struct { // TODO
 }
 
-type Logger interface { // TODO
+type Logger interface {
+	Error(ctx context.Context, msg string)
+	Warn(ctx context.Context, msg string)
+	Info(ctx context.Context, msg string)
+	Debug(ctx context.Context, msg string)
 }
 
 type Storage interface { // TODO
