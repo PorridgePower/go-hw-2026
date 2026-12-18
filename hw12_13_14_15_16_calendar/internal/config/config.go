@@ -1,4 +1,4 @@
-package main
+package config
 
 import (
 	"context"
@@ -36,6 +36,7 @@ type ServerConf struct {
 }
 
 type DBConf struct {
+	Type     string
 	Host     string
 	Port     uint
 	User     string
@@ -55,6 +56,7 @@ func NewConfig(confpath string) (Config, error) {
 			Port: 8080,
 		},
 		DB: DBConf{
+			Type: "postgres",
 			Host: "127.0.0.1",
 			Port: 5432,
 			User: "calendar",

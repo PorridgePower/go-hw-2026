@@ -9,10 +9,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/fixme_my_friend/hw12_13_14_15_calendar/internal/app"
-	"github.com/fixme_my_friend/hw12_13_14_15_calendar/internal/logger"
-	internalhttp "github.com/fixme_my_friend/hw12_13_14_15_calendar/internal/server/http"
-	memorystorage "github.com/fixme_my_friend/hw12_13_14_15_calendar/internal/storage/memory"
+	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/app"
+	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/config"
+	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/logger"
+	server "github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/server/http"
+	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/storage/factory"
 )
 
 var configFile string
@@ -30,19 +31,22 @@ func main() {
 		return
 	}
 
-	config, err := NewConfig(configFile)
+	config, err := config.NewConfig(configFile)
 	if err != nil {
 		os.Exit(1)
 	}
 	fmt.Printf("Loaded config: %+v\n", config)
-	logg := logger.New(config.Logger.Level)
+	logg := logger.New(&config.Logger)
 
 	rootCtx := context.Background()
 
-	storage := memorystorage.New()
-	calendar := app.New(logg, storage)
+	st, err := factory.NewStorage(&config.DB)
+	if err != nil {
+		os.Exit(1)
+	}
+	calendar := app.New(logg, st)
 
-	server := internalhttp.NewServer(logg, calendar)
+	server := server.NewServer(config.Server, logg, calendar)
 
 	ctx, cancel := signal.NotifyContext(rootCtx,
 		syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
@@ -61,8 +65,8 @@ func main() {
 
 	logg.Info(rootCtx, "calendar is running...")
 
-	if err := server.Start(ctx); err != nil {
-		logg.Error(rootCtx, "failed to start http server: "+err.Error())
+	if err := server.Start(rootCtx); err != nil {
+		logg.Error(rootCtx, fmt.Sprintf("server error: %v", err))
 		cancel()
 		os.Exit(1) //nolint:gocritic
 	}

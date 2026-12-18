@@ -4,6 +4,8 @@ import (
 	"context"
 	"log/slog"
 	"os"
+
+	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/config"
 )
 
 type Logger struct {
@@ -11,8 +13,8 @@ type Logger struct {
 	// TODO
 }
 
-func New(level slog.Level) *Logger {
-	jsonHandler := slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: level})
+func New(config *config.LoggerConf) *Logger {
+	jsonHandler := slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: config.Level})
 	slogLogger := slog.New(jsonHandler).With(slog.String("service", "calendar"))
 	return &Logger{logger: slogLogger}
 }

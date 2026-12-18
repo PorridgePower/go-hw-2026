@@ -1,6 +1,10 @@
 package sqlstorage
 
-import "context"
+import (
+	"context"
+
+	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/storage"
+)
 
 type Storage struct { // TODO
 }
@@ -17,4 +21,29 @@ func (s *Storage) Connect(ctx context.Context) error {
 func (s *Storage) Close(ctx context.Context) error {
 	// TODO
 	return nil
+}
+
+func (s *Storage) Add(ctx context.Context, event *storage.Event) (storage.Event, error) {
+	// TODO
+	return storage.Event{}, nil
+}
+
+func (s *Storage) Update(ctx context.Context, event storage.Event) error {
+	// TODO
+	return nil
+}
+
+func (s *Storage) Remove(ctx context.Context, id string) error {
+	// TODO
+	return nil
+}
+
+func (s *Storage) Get(ctx context.Context, id string) (storage.Event, error) {
+	// TODO
+	return storage.Event{}, nil
+}
+
+func (s *Storage) GetAll(ctx context.Context) ([]storage.Event, error) {
+	// TODO
+	return nil, nil
 }
