@@ -1,5 +1,5 @@
 logger:
-  level: debug
+  level: info
 
 server:
   port: 8080
@@ -10,6 +10,3 @@ db:
   port: 5432
   user: calendar
   name: calendar
-
-# TODO
-# ...

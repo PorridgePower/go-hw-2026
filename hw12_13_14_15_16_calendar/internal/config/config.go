@@ -1,15 +1,13 @@
 package config
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 
-	"github.com/heetch/confita"
-	"github.com/heetch/confita/backend/env"
-	"github.com/heetch/confita/backend/file"
+	"github.com/caarlos0/env/v11"
+	"github.com/goccy/go-yaml"
 )
 
 var (
@@ -20,28 +18,28 @@ var (
 // Организация конфига в main принуждает нас сужать API компонентов, использовать
 // при их конструировании только необходимые параметры, а также уменьшает вероятность циклической зависимости.
 type Config struct {
-	Logger LoggerConf `config:"logger"`
-	Server ServerConf `config:"server"`
-	DB     DBConf     `config:"db"`
+	Logger LoggerConf `yaml:"logger"`
+	Server ServerConf `yaml:"server"`
+	DB     DBConf     `yaml:"db"`
 	// TODO
 }
 
 type LoggerConf struct {
-	Level slog.Level
+	Level slog.Level `yaml:"level"     env:"LOGGER_LEVEL"`
 }
 
 type ServerConf struct {
-	Host string
-	Port uint
+	Host string `yaml:"host"     env:"SERVER_HOST"`
+	Port uint   `yaml:"port"     env:"SERVER_PORT"`
 }
 
 type DBConf struct {
-	Type     string
-	Host     string
-	Port     uint
-	User     string
-	Password string `config:"DB_PASSWORD"` // TODO
-	Name     string
+	Type     string `yaml:"type"     env:"DB_TYPE"`
+	Host     string `yaml:"host"     env:"DB_HOST"`
+	Port     uint   `yaml:"port"     env:"DB_PORT"`
+	User     string `yaml:"user"     env:"DB_USER"`
+	Password string `yaml:"password" env:"DB_PASSWORD"`
+	Name     string `yaml:"name"     env:"DB_NAME"`
 }
 
 func NewConfig(confpath string) (Config, error) {
@@ -64,12 +62,13 @@ func NewConfig(confpath string) (Config, error) {
 		},
 	}
 
-	loader := confita.NewLoader(
-		file.NewBackend(confpath),
-		env.NewBackend(),
-	)
+	if data, err := os.ReadFile(confpath); err == nil {
+		if err := yaml.Unmarshal(data, &cfg); err != nil {
+			return cfg, fmt.Errorf("%w: %w", ErrFailParse, err)
+		}
+	}
 
-	if err := loader.Load(context.Background(), &cfg); err != nil {
+	if err := env.Parse(&cfg); err != nil {
 		return cfg, fmt.Errorf("%w: %w", ErrFailParse, err)
 	}
 
