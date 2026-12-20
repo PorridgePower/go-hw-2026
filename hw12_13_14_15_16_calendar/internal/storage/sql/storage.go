@@ -2,25 +2,51 @@ package sqlstorage
 
 import (
 	"context"
+	"fmt"
 	"time"
 
+	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/config"
 	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/storage"
+	"github.com/jmoiron/sqlx"
 )
 
-type Storage struct { // TODO
+type Storage struct {
+	dbConnect *sqlx.DB
+	dsn       string
+	log       storage.Logger
 }
 
-func New() *Storage {
-	return &Storage{}
+func New(config *config.DBConf, log storage.Logger) *Storage {
+	dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?",
+		config.User, config.Password, config.Host, config.Port, config.Name)
+	return &Storage{dbConnect: nil, dsn: dsn}
 }
 
 func (s *Storage) Connect(ctx context.Context) error {
-	// TODO
+	s.log.Debug(ctx, s.dsn)
+
+	dbConnect, err := sqlx.Open("pgx", s.dsn)
+	if err != nil {
+		return err
+	}
+	if err := dbConnect.Ping(); err != nil {
+		return err
+	}
+	s.dbConnect = dbConnect
+	s.log.Debug(ctx, "db connected")
+
 	return nil
 }
 
 func (s *Storage) Close(ctx context.Context) error {
 	// TODO
+	if s.dbConnect == nil {
+		return nil
+	}
+	if err := s.dbConnect.Close(); err != nil {
+		return err
+	}
+	s.log.Debug(ctx, "db disconnected")
 	return nil
 }
 

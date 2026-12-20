@@ -5,6 +5,13 @@ import (
 	"time"
 )
 
+type Logger interface {
+	Debug(ctx context.Context, msg string)
+	Info(ctx context.Context, msg string)
+	Warn(ctx context.Context, msg string)
+	Error(ctx context.Context, msg string)
+}
+
 type Storage interface {
 	Add(ctx context.Context, event *Event) (Event, error)
 	Update(ctx context.Context, event Event) error

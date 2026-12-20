@@ -40,7 +40,7 @@ func main() {
 
 	rootCtx := context.Background()
 
-	st, err := factory.NewStorage(&config.DB)
+	st, err := factory.NewStorage(&config.DB, logg)
 	if err != nil {
 		os.Exit(1)
 	}
