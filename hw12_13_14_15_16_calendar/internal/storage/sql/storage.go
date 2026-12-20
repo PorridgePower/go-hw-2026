@@ -34,7 +34,7 @@ func (s *Storage) Update(ctx context.Context, event storage.Event) error {
 	return nil
 }
 
-func (s *Storage) Remove(ctx context.Context, id string) error {
+func (s *Storage) Delete(ctx context.Context, id string) error {
 	// TODO
 	return nil
 }

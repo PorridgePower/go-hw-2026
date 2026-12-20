@@ -20,7 +20,7 @@ type Storage struct {
 func New() *Storage {
 	return &Storage{
 		items: make(map[int]storage.Event),
-		idx:   1,
+		idx:   0,
 	}
 }
 
@@ -61,21 +61,25 @@ func (s *Storage) Update(ctx context.Context, event storage.Event) error {
 	defer s.mu.Unlock()
 	idx, err := strconv.Atoi(event.ID)
 	if err != nil {
-		return storage.ErrEventNotFound
+		return err
 	}
 	_, ok := s.items[idx]
 	if !ok {
-		return err
+		return storage.ErrEventNotFound
 	}
 	s.items[idx] = event
 	return nil
 }
 
-func (s *Storage) Remove(ctx context.Context, id string) error {
+func (s *Storage) Delete(ctx context.Context, id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	idx, err := strconv.Atoi(id)
 	if err != nil {
+		return err
+	}
+	_, ok := s.items[idx]
+	if !ok {
 		return storage.ErrEventNotFound
 	}
 	delete(s.items, idx)
