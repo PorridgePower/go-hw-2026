@@ -63,6 +63,11 @@ func main() {
 		}
 	}()
 
+	if err := st.Connect(ctx); err != nil {
+		logg.Error(ctx, fmt.Sprintf("failed to start db conn: %v", err))
+	}
+	defer st.Close(ctx)
+
 	logg.Info(rootCtx, "calendar is running...")
 
 	if err := server.Start(rootCtx); err != nil {

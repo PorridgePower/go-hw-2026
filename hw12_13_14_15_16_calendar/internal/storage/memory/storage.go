@@ -24,13 +24,9 @@ func New() *Storage {
 	}
 }
 
-func currentWeekBounds(t time.Time) (start, end time.Time) {
-	loc := t.Location()
-	offset := (int(t.Weekday()) + 6) % 7
-	start = time.Date(t.Year(), t.Month(), t.Day()-offset, 0, 0, 0, 0, loc)
-	end = start.AddDate(0, 0, 6)
-	return start, end
-}
+func (s *Storage) Connect(ctx context.Context) error { return nil }
+
+func (s *Storage) Close(ctx context.Context) error { return nil }
 
 func (s *Storage) getEventsInInterval(ctx context.Context, start, end time.Time) ([]storage.Event, error) {
 	events, err := s.GetAll(ctx)

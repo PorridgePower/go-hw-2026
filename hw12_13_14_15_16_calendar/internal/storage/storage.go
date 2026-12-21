@@ -22,4 +22,7 @@ type Storage interface {
 	GetEventsByDay(ctx context.Context, date time.Time) ([]Event, error)
 	GetEventsByWeek(ctx context.Context, date time.Time) ([]Event, error)
 	GetEventsByMonth(ctx context.Context, date time.Time) ([]Event, error)
+
+	Connect(ctx context.Context) error
+	Close(ctx context.Context) error
 }
