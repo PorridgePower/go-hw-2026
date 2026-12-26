@@ -4,7 +4,7 @@ import (
 	"context"
 	"maps"
 	"slices"
-	"strconv"
+	"sort"
 	"sync"
 	"time"
 
@@ -36,7 +36,9 @@ func (s *Storage) getEventsInInterval(ctx context.Context, start, end time.Time)
 
 	var results []storage.Event
 	for _, event := range events {
-		if !event.StartTime.Before(start) && !event.StartTime.After(end) {
+		if (!event.StartTime.Before(start) && !event.StartTime.After(end)) ||
+			(!event.EndTime.Before(start) && !event.EndTime.After(end)) {
+
 			results = append(results, event)
 		}
 	}
@@ -47,7 +49,7 @@ func (s *Storage) Add(ctx context.Context, event *storage.Event) (storage.Event,
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.idx++
-	event.ID = strconv.Itoa(s.idx)
+	event.ID = s.idx
 	s.items[s.idx] = *event
 	return *event, nil
 }
@@ -55,41 +57,29 @@ func (s *Storage) Add(ctx context.Context, event *storage.Event) (storage.Event,
 func (s *Storage) Update(ctx context.Context, event storage.Event) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	idx, err := strconv.Atoi(event.ID)
-	if err != nil {
-		return err
-	}
-	_, ok := s.items[idx]
+	_, ok := s.items[event.ID]
 	if !ok {
 		return storage.ErrEventNotFound
 	}
-	s.items[idx] = event
+	s.items[event.ID] = event
 	return nil
 }
 
-func (s *Storage) Delete(ctx context.Context, id string) error {
+func (s *Storage) Delete(ctx context.Context, id int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	idx, err := strconv.Atoi(id)
-	if err != nil {
-		return err
-	}
-	_, ok := s.items[idx]
+	_, ok := s.items[id]
 	if !ok {
 		return storage.ErrEventNotFound
 	}
-	delete(s.items, idx)
+	delete(s.items, id)
 	return nil
 }
 
-func (s *Storage) Get(ctx context.Context, id string) (storage.Event, error) {
+func (s *Storage) Get(ctx context.Context, id int) (storage.Event, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	idx, err := strconv.Atoi(id)
-	if err != nil {
-		return storage.Event{}, err
-	}
-	event, ok := s.items[idx]
+	event, ok := s.items[id]
 	if !ok {
 		return storage.Event{}, storage.ErrEventNotFound
 	}
@@ -99,7 +89,14 @@ func (s *Storage) Get(ctx context.Context, id string) (storage.Event, error) {
 func (s *Storage) GetAll(ctx context.Context) ([]storage.Event, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return slices.Collect(maps.Values(s.items)), nil
+
+	events := slices.Collect(maps.Values(s.items))
+
+	sort.Slice(events, func(i, j int) bool {
+		return events[i].StartTime.Before(events[j].StartTime)
+	})
+
+	return events, nil
 }
 
 func (s *Storage) GetEventsByDay(ctx context.Context, date time.Time) ([]storage.Event, error) {
@@ -111,7 +108,6 @@ func (s *Storage) GetEventsByDay(ctx context.Context, date time.Time) ([]storage
 }
 func (s *Storage) GetEventsByWeek(ctx context.Context, date time.Time) ([]storage.Event, error) {
 	dateUTC := date.UTC()
-	// intervalStart, intervalEnd := currentWeekBounds(dateUTC)
 	intervalStart := time.Date(dateUTC.Year(), dateUTC.Month(), dateUTC.Day(), 0, 0, 0, 0, time.UTC)
 	intervalEnd := intervalStart.AddDate(0, 0, 7)
 

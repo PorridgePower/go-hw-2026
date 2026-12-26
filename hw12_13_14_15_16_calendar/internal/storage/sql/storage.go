@@ -126,8 +126,23 @@ func (s *Storage) Get(ctx context.Context, id string) (storage.Event, error) {
 }
 
 func (s *Storage) GetAll(ctx context.Context) ([]storage.Event, error) {
-	// TODO
-	return nil, nil
+	stmt := "select * from events"
+	rows, err := s.dbConnect.QueryContext(ctx, stmt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	results := make([]storage.Event)
+	for rows.Next() {
+		var event modelEvent
+		err = rows.StructScan(&event)
+		if err != nil {
+			s.log.Error(ctx, err.Error())
+		}
+		results = append(events, event)
+	}
+	return results, rows.Err()
 }
 
 func (s *Storage) GetEventsByDay(ctx context.Context, date time.Time) ([]storage.Event, error) {

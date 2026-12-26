@@ -10,6 +10,7 @@ POSTGRES_PASSWORD ?= password
 POSTGRES_DB ?= backend
 POSTGRES_PORT ?= 5435
 POSTGRES_CONTAINER := postgres-calendar
+MIGRATIONS := "./migrations/"
 
 #Rabbit
 RABBIT_USER ?= rabbit
@@ -63,4 +64,7 @@ install-lint-deps:
 lint: install-lint-deps
 	golangci-lint run ./...
 
-.PHONY: build run build-img run-img version test lint
+migrate:
+	goose postgres "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_CONTAINER}:${POSTGRES_PORT}/${POSTGRES_DB}" -v -dir ${MIGRATIONS} up
+
+.PHONY: build run build-img run-img version test lint migrate

@@ -4,6 +4,7 @@ import (
 	"context"
 	"maps"
 	"slices"
+	"sort"
 	"testing"
 	"time"
 
@@ -29,7 +30,7 @@ func TestEventStorageAdd(t *testing.T) {
 
 	assert.NoError(t, err)
 
-	assert.Equal(t, result.ID, "1", "id was not set correctly")
+	assert.Equal(t, result.ID, 1, "id was not set correctly")
 	assert.Equal(t, e.Title, result.Title)
 	assert.Equal(t, e.UserID, result.UserID)
 	assert.Equal(t, e.StartTime, result.StartTime)
@@ -96,7 +97,16 @@ func TestEventStorageGetAll(t *testing.T) {
 	events, err := s.GetAll(ctx)
 	assert.NoError(t, err)
 	assert.Equal(t, len(events), len(s.items))
-	assert.Equal(t, events, slices.Collect(maps.Values(s.items)))
+
+	// Сортируем и ожидаемый срез, и результат от GetAll для стабильного сравнения
+	got := slices.Collect(maps.Values(s.items))
+	sort.Slice(got, func(i, j int) bool {
+		return got[i].StartTime.Before(got[j].StartTime)
+	})
+
+	want := events // events already sorted by GetAll
+
+	assert.Equal(t, want, got)
 }
 func TestEventStorageUpdate(t *testing.T) {
 	ctx := context.Background()
@@ -111,7 +121,7 @@ func TestEventStorageUpdate(t *testing.T) {
 
 	added, err := s.Add(ctx, &e)
 	assert.NoError(t, err)
-	assert.Equal(t, added.ID, "1")
+	assert.Equal(t, added.ID, 1)
 
 	expected := storage.Event{
 		ID:        added.ID,
@@ -133,31 +143,31 @@ func TestErrEventNotFound(t *testing.T) {
 	s := New()
 	notFoundCases := []struct {
 		name string
-		fn   func(string) error
+		fn   func(int) error
 	}{
 		{
 			name: "get error",
-			fn: func(id string) error {
+			fn: func(id int) error {
 				_, err := s.Get(ctx, id)
 				return err
 			},
 		},
 		{
 			name: "delete error",
-			fn: func(id string) error {
+			fn: func(id int) error {
 				return s.Delete(ctx, id)
 			},
 		},
 		{
 			name: "update error",
-			fn: func(id string) error {
+			fn: func(id int) error {
 				return s.Update(ctx, storage.Event{ID: id, Title: "x"})
 			},
 		},
 	}
 	for _, c := range notFoundCases {
 		t.Run(c.name, func(t *testing.T) {
-			err := c.fn("999")
+			err := c.fn(999)
 			assert.EqualError(t, err, storage.ErrEventNotFound.Error())
 		})
 	}
@@ -167,35 +177,35 @@ func TestGetEventsByRange(t *testing.T) {
 	ctx := context.Background()
 	s := New()
 	s.Add(ctx, &storage.Event{
-		ID:        "1",
+		ID:        1,
 		Title:     "day event",
 		UserID:    uuid.New(),
 		StartTime: time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC),
 		EndTime:   time.Date(2026, 12, 15, 11, 0, 0, 0, time.UTC),
 	})
 	s.Add(ctx, &storage.Event{
-		ID:        "2",
+		ID:        2,
 		Title:     "week event",
 		UserID:    uuid.New(),
 		StartTime: time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC),
 		EndTime:   time.Date(2026, 12, 16, 13, 0, 0, 0, time.UTC),
 	})
 	s.Add(ctx, &storage.Event{
-		ID:        "3",
+		ID:        3,
 		Title:     "week end event",
 		UserID:    uuid.New(),
 		StartTime: time.Date(2026, 12, 21, 9, 0, 0, 0, time.UTC),
 		EndTime:   time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC),
 	})
 	s.Add(ctx, &storage.Event{
-		ID:        "4",
+		ID:        4,
 		Title:     "december event",
 		UserID:    uuid.New(),
 		StartTime: time.Date(2026, 12, 30, 23, 59, 0, 0, time.UTC),
 		EndTime:   time.Date(2027, 1, 1, 0, 1, 0, 0, time.UTC),
 	})
 	s.Add(ctx, &storage.Event{
-		ID:        "5",
+		ID:        5,
 		Title:     "january event",
 		UserID:    uuid.New(),
 		StartTime: time.Date(2027, 1, 20, 0, 0, 0, 0, time.UTC),
@@ -205,19 +215,19 @@ func TestGetEventsByRange(t *testing.T) {
 		name        string
 		fn          func(context.Context, time.Time) ([]storage.Event, error)
 		queryDate   time.Time
-		expectedIDs []string
+		expectedIDs []int
 	}{
 		{
 			name:        "day",
 			fn:          s.GetEventsByDay,
 			queryDate:   time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC),
-			expectedIDs: []string{"1"},
+			expectedIDs: []int{1},
 		},
 		{
 			name:        "another day",
 			fn:          s.GetEventsByDay,
 			queryDate:   time.Date(2026, 12, 16, 0, 0, 0, 0, time.UTC),
-			expectedIDs: []string{"2"},
+			expectedIDs: []int{2},
 		},
 		{
 			name:        "no events",
@@ -229,7 +239,7 @@ func TestGetEventsByRange(t *testing.T) {
 			name:        "week",
 			fn:          s.GetEventsByWeek,
 			queryDate:   time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC),
-			expectedIDs: []string{"1", "2", "3"},
+			expectedIDs: []int{1, 2, 3},
 		},
 		{
 			name:        "another week",
@@ -241,13 +251,13 @@ func TestGetEventsByRange(t *testing.T) {
 			name:        "month",
 			fn:          s.GetEventsByMonth,
 			queryDate:   time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC),
-			expectedIDs: []string{"1", "2", "3", "4"},
+			expectedIDs: []int{1, 2, 3, 4},
 		},
 		{
 			name:        "another month",
 			fn:          s.GetEventsByMonth,
 			queryDate:   time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC),
-			expectedIDs: []string{"5"},
+			expectedIDs: []int{4, 5},
 		},
 	}
 
@@ -257,7 +267,7 @@ func TestGetEventsByRange(t *testing.T) {
 			assert.NoError(t, err)
 			assert.Equal(t, len(c.expectedIDs), len(events))
 
-			eventIDs := make([]string, 0, len(events))
+			eventIDs := make([]int, 0, len(events))
 			for _, e := range events {
 				eventIDs = append(eventIDs, e.ID)
 			}

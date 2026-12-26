@@ -44,6 +44,13 @@ func main() {
 	if err != nil {
 		os.Exit(1)
 	}
+
+	if err := st.Connect(rootCtx); err != nil {
+		logg.Error(rootCtx, fmt.Sprintf("failed to start db conn: %v", err))
+		os.Exit(1)
+	}
+	defer st.Close(rootCtx)
+
 	calendar := app.New(logg, st)
 
 	server := server.NewServer(config.Server, logg, calendar)
@@ -62,11 +69,6 @@ func main() {
 			logg.Error(ctx, "failed to stop http server: "+err.Error())
 		}
 	}()
-
-	if err := st.Connect(ctx); err != nil {
-		logg.Error(ctx, fmt.Sprintf("failed to start db conn: %v", err))
-	}
-	defer st.Close(ctx)
 
 	logg.Info(rootCtx, "calendar is running...")
 
