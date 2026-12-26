@@ -2,28 +2,19 @@ package sqlstorage
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"time"
 
 	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/config"
 	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/storage"
-	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 	"github.com/pressly/goose"
 )
 
 var MigrationPath = "./migrations"
-
-type eventModel struct {
-	ID          int       `db:"id"`
-	Title       string    `db:"title"`
-	Description string    `db:"description"`
-	StartsAt    time.Time `db:"starts_at"`
-	EndsAt      time.Time `db:"ends_at"`
-	UserID      uuid.UUID `db:"user_id"`
-}
 
 type Storage struct {
 	dbConnect *sqlx.DB
@@ -62,27 +53,6 @@ func (s *Storage) Connect(ctx context.Context) error {
 func (s *Storage) migrate(ctx context.Context) error {
 	s.log.Info(ctx, "applying migrations")
 
-	// err = d.migrate(ctx)
-
-	// dbDriver, err := postgres.WithInstance(d.dbConnect.DB, &postgres.Config{})
-	// if err != nil {
-	// 	return fmt.Errorf("db, DB.migrate, postgres.WithInstance, err: %w", err)
-	// }
-
-	// migration, err := migrate.NewWithDatabaseInstance("file://"+MigrationPath, d.config.Database, dbDriver)
-	// if err != nil {
-	// 	return fmt.Errorf("db, DB.migrate, migrate.NewWithDatabaseInstance, err: %w", err)
-	// }
-
-	// err = migration.Up()
-	// if err != nil {
-	// 	if !errors.Is(err, migrate.ErrNoChange) {
-	// 		return fmt.Errorf("db, DB.migrate, migration.Up , err: %w", err)
-	// 	}
-
-	// 	d.logger.Info(ctx, "no new migrations")
-	// }
-
 	if err := goose.Up(s.dbConnect.DB, MigrationPath); err != nil && !errors.Is(err, goose.ErrNoNextVersion) {
 		return fmt.Errorf("fail migration: %w", err)
 	}
@@ -105,55 +75,141 @@ func (s *Storage) Close(ctx context.Context) error {
 	return nil
 }
 
-func (s *Storage) Add(ctx context.Context, event *storage.Event) (storage.Event, error) {
-	// TODO
-	return storage.Event{}, nil
-}
+func (s *Storage) getEventsInInterval(ctx context.Context, start, end time.Time) ([]storage.Event, error) {
+	query := `select id, title, description, user_id, starts_at, ends_at 
+			from events
+			WHERE starts_at < $2 AND ends_at > $1
+			order by starts_at`
 
-func (s *Storage) Update(ctx context.Context, event storage.Event) error {
-	// TODO
-	return nil
-}
-
-func (s *Storage) Delete(ctx context.Context, id string) error {
-	// TODO
-	return nil
-}
-
-func (s *Storage) Get(ctx context.Context, id string) (storage.Event, error) {
-	// TODO
-	return storage.Event{}, nil
-}
-
-func (s *Storage) GetAll(ctx context.Context) ([]storage.Event, error) {
-	stmt := "select * from events"
-	rows, err := s.dbConnect.QueryContext(ctx, stmt)
+	rows, err := s.dbConnect.QueryxContext(ctx, query, start, end)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	results := make([]storage.Event)
+	var results []storage.Event
 	for rows.Next() {
-		var event modelEvent
-		err = rows.StructScan(&event)
-		if err != nil {
+		var event storage.Event
+		if err := rows.StructScan(&event); err != nil {
 			s.log.Error(ctx, err.Error())
+			continue
 		}
-		results = append(events, event)
+		results = append(results, event)
+	}
+	return results, rows.Err()
+}
+
+func (s *Storage) Add(ctx context.Context, event *storage.Event) (storage.Event, error) {
+	stmt := `insert into events (title, description, user_id, starts_at, ends_at)
+			values ($1, $2, $3, $4, $5)
+			returning id, title, description, user_id, starts_at, ends_at`
+	var e storage.Event
+	err := s.dbConnect.QueryRowxContext(ctx, stmt,
+		event.Title,
+		event.Description,
+		event.UserID,
+		event.StartTime,
+		event.EndTime,
+	).Scan(&e.ID, &e.Title, &e.Description, &e.UserID, &e.StartTime, &e.EndTime)
+	if err != nil {
+		return storage.Event{}, fmt.Errorf("event add: %w", err)
+	}
+	return e, nil
+}
+
+func (s *Storage) Update(ctx context.Context, event storage.Event) error {
+	stmt := `update events 
+	set title=$1, description=$2, user_id=$3, starts_at=$4, ends_at=$5 
+	where id = $6`
+	result, err := s.dbConnect.ExecContext(
+		ctx,
+		stmt,
+		event.Title,
+		event.Description,
+		event.UserID,
+		event.StartTime,
+		event.EndTime,
+		event.ID,
+	)
+	if err != nil {
+		return fmt.Errorf("event update: %w", err)
+	}
+	rows, _ := result.RowsAffected()
+	if rows == 0 {
+		return storage.ErrEventNotFound
+	}
+	return nil
+}
+
+func (s *Storage) Delete(ctx context.Context, id int) error {
+	stmt := `delete from events where id=$1`
+	result, err := s.dbConnect.ExecContext(ctx, stmt, id)
+	if err != nil {
+		return fmt.Errorf("event delete: %w", err)
+	}
+	rows, _ := result.RowsAffected()
+	if rows == 0 {
+		return storage.ErrEventNotFound
+	}
+	return nil
+}
+
+func (s *Storage) Get(ctx context.Context, id int) (storage.Event, error) {
+	query := `select id, title, description, user_id, starts_at, ends_at 
+			from events where id=$1`
+	var event storage.Event
+	err := s.dbConnect.GetContext(ctx, &event, query, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return storage.Event{}, storage.ErrEventNotFound
+	}
+	if err != nil {
+		return storage.Event{}, fmt.Errorf("event get: %w", err)
+	}
+	return event, nil
+}
+
+func (s *Storage) GetAll(ctx context.Context) ([]storage.Event, error) {
+	query := `select id, title, description, user_id, starts_at, ends_at 
+			from events
+			order by starts_at`
+	rows, err := s.dbConnect.QueryxContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var results []storage.Event
+	for rows.Next() {
+		var event storage.Event
+		if err := rows.StructScan(&event); err != nil {
+			s.log.Error(ctx, err.Error())
+			continue
+		}
+		results = append(results, event)
 	}
 	return results, rows.Err()
 }
 
 func (s *Storage) GetEventsByDay(ctx context.Context, date time.Time) ([]storage.Event, error) {
-	// TODO
-	return nil, nil
+	dateUTC := date.UTC()
+	intervalStart := time.Date(dateUTC.Year(), dateUTC.Month(), dateUTC.Day(), 0, 0, 0, 0, time.UTC)
+	intervalEnd := intervalStart.AddDate(0, 0, 1)
+
+	return s.getEventsInInterval(ctx, intervalStart, intervalEnd)
 }
 func (s *Storage) GetEventsByWeek(ctx context.Context, date time.Time) ([]storage.Event, error) {
-	// TODO
-	return nil, nil
+	dateUTC := date.UTC()
+	intervalStart := time.Date(dateUTC.Year(), dateUTC.Month(), dateUTC.Day(), 0, 0, 0, 0, time.UTC)
+	intervalEnd := intervalStart.AddDate(0, 0, 7)
+
+	return s.getEventsInInterval(ctx, intervalStart, intervalEnd)
+
 }
+
 func (s *Storage) GetEventsByMonth(ctx context.Context, date time.Time) ([]storage.Event, error) {
-	// TODO
-	return nil, nil
+	dateUTC := date.UTC()
+	intervalStart := time.Date(dateUTC.Year(), dateUTC.Month(), dateUTC.Day(), 0, 0, 0, 0, time.UTC)
+	intervalEnd := intervalStart.AddDate(0, 1, 0)
+
+	return s.getEventsInInterval(ctx, intervalStart, intervalEnd)
 }

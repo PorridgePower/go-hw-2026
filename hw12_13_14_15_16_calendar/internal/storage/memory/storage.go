@@ -36,9 +36,7 @@ func (s *Storage) getEventsInInterval(ctx context.Context, start, end time.Time)
 
 	var results []storage.Event
 	for _, event := range events {
-		if (!event.StartTime.Before(start) && !event.StartTime.After(end)) ||
-			(!event.EndTime.Before(start) && !event.EndTime.After(end)) {
-
+		if event.StartTime.Before(end) && event.EndTime.After(start) {
 			results = append(results, event)
 		}
 	}
