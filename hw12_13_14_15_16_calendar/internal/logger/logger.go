@@ -19,21 +19,32 @@ func New(config *config.LoggerConf) *Logger {
 	return &Logger{logger: slogLogger}
 }
 
-func (l Logger) Debug(ctx context.Context, msg string) {
-	l.logger.Log(ctx, slog.LevelDebug, msg)
+func argsToAttrs(args []any) []slog.Attr {
+	attrs := make([]slog.Attr, len(args)/2)
+	for i := 0; i < len(args); i += 2 {
+		key, ok := args[i].(string)
+		if !ok {
+			continue
+		}
+		attrs[i/2] = slog.Any(key, args[i+1])
+	}
+
+	return attrs
 }
 
-func (l Logger) Info(ctx context.Context, msg string) {
-	l.logger.Log(ctx, slog.LevelInfo, msg)
+func (l Logger) Debug(ctx context.Context, msg string, args ...any) {
+	l.logger.LogAttrs(ctx, slog.LevelDebug, msg, argsToAttrs(args)...)
+}
+
+func (l Logger) Info(ctx context.Context, msg string, args ...any) {
+	l.logger.LogAttrs(ctx, slog.LevelInfo, msg, argsToAttrs(args)...)
 
 }
 
-func (l Logger) Warn(ctx context.Context, msg string) {
-	l.logger.Log(ctx, slog.LevelWarn, msg)
+func (l Logger) Warn(ctx context.Context, msg string, args ...any) {
+	l.logger.LogAttrs(ctx, slog.LevelWarn, msg, argsToAttrs(args)...)
 }
 
-func (l Logger) Error(ctx context.Context, msg string) {
-	l.logger.Log(ctx, slog.LevelError, msg)
+func (l Logger) Error(ctx context.Context, msg string, args ...any) {
+	l.logger.LogAttrs(ctx, slog.LevelError, msg, argsToAttrs(args)...)
 }
-
-// TODO

@@ -6,10 +6,10 @@ import (
 )
 
 type Logger interface {
-	Debug(ctx context.Context, msg string)
-	Info(ctx context.Context, msg string)
-	Warn(ctx context.Context, msg string)
-	Error(ctx context.Context, msg string)
+	Info(ctx context.Context, msg string, args ...any)
+	Error(ctx context.Context, msg string, args ...any)
+	Warn(ctx context.Context, msg string, args ...any)
+	Debug(ctx context.Context, msg string, args ...any)
 }
 
 type Storage interface {

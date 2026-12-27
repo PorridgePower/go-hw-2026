@@ -35,7 +35,6 @@ func main() {
 	if err != nil {
 		os.Exit(1)
 	}
-	fmt.Printf("Loaded config: %+v\n", config)
 	logg := logger.New(&config.Logger)
 
 	rootCtx := context.Background()

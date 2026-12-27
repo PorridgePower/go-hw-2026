@@ -24,11 +24,10 @@ type Server struct {
 }
 
 type Logger interface {
-	Info(ctx context.Context, msg string)
-	Error(ctx context.Context, msg string)
-	Warn(ctx context.Context, msg string)
-	Debug(ctx context.Context, msg string)
-	// Debug(ctx context.Context, msg string, args ...any)
+	Info(ctx context.Context, msg string, args ...any)
+	Error(ctx context.Context, msg string, args ...any)
+	Warn(ctx context.Context, msg string, args ...any)
+	Debug(ctx context.Context, msg string, args ...any)
 }
 
 type Application interface { // TODO
@@ -42,7 +41,7 @@ func helloHandler(w http.ResponseWriter, r *http.Request) {
 func NewServer(config config.ServerConf, logger Logger, app Application) *Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/hello", helloHandler)
-	handler := loggingMiddleware(mux)
+	handler := loggingMiddleware(mux, logger)
 	return &Server{
 		server: &http.Server{
 			Addr:              fmt.Sprintf("%s:%d", config.Host, config.Port),
