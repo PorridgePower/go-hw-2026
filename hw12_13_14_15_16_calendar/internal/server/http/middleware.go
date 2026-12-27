@@ -33,6 +33,5 @@ func loggingMiddleware(next http.Handler, log Logger) http.Handler {
 			"duration_ms", diration,
 			"client", r.UserAgent(),
 		)
-
 	})
 }

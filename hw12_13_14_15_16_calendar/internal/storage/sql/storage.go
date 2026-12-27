@@ -9,7 +9,7 @@ import (
 
 	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/config"
 	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/storage"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	_ "github.com/jackc/pgx/v5/stdlib" // register driver
 	"github.com/jmoiron/sqlx"
 	"github.com/pressly/goose"
 )
@@ -39,7 +39,7 @@ func (s *Storage) Connect(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := dbConnect.Ping(); err != nil {
+	if err := dbConnect.PingContext(ctx); err != nil {
 		return err
 	}
 	s.dbConnect = dbConnect
@@ -60,7 +60,6 @@ func (s *Storage) migrate(ctx context.Context) error {
 	s.log.Info(ctx, "migration completed")
 
 	return nil
-
 }
 
 func (s *Storage) Close(ctx context.Context) error {
@@ -197,13 +196,13 @@ func (s *Storage) GetEventsByDay(ctx context.Context, date time.Time) ([]storage
 
 	return s.getEventsInInterval(ctx, intervalStart, intervalEnd)
 }
+
 func (s *Storage) GetEventsByWeek(ctx context.Context, date time.Time) ([]storage.Event, error) {
 	dateUTC := date.UTC()
 	intervalStart := time.Date(dateUTC.Year(), dateUTC.Month(), dateUTC.Day(), 0, 0, 0, 0, time.UTC)
 	intervalEnd := intervalStart.AddDate(0, 0, 7)
 
 	return s.getEventsInInterval(ctx, intervalStart, intervalEnd)
-
 }
 
 func (s *Storage) GetEventsByMonth(ctx context.Context, date time.Time) ([]storage.Event, error) {

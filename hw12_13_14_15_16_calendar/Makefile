@@ -65,10 +65,10 @@ test:
 	go test -race $$(go list -e ./internal/... ./pkg/...)
 
 install-lint-deps:
-	(which golangci-lint > /dev/null) || curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(shell go env GOPATH)/bin v1.57.2
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 
 lint: install-lint-deps
-	golangci-lint run ./...
+	golangci-lint run -c .golangci.yml ./...
 
 migrate:
 	goose postgres "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}" -v -dir ${MIGRATIONS} up

@@ -38,7 +38,6 @@ func (l Logger) Debug(ctx context.Context, msg string, args ...any) {
 
 func (l Logger) Info(ctx context.Context, msg string, args ...any) {
 	l.logger.LogAttrs(ctx, slog.LevelInfo, msg, argsToAttrs(args)...)
-
 }
 
 func (l Logger) Warn(ctx context.Context, msg string, args ...any) {

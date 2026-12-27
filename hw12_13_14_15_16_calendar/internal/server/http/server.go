@@ -33,12 +33,12 @@ type Logger interface {
 type Application interface { // TODO
 }
 
-func helloHandler(w http.ResponseWriter, r *http.Request) {
+func helloHandler(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Hello!"))
 }
 
-func NewServer(config config.ServerConf, logger Logger, app Application) *Server {
+func NewServer(config config.ServerConf, logger Logger, app Application) *Server { //nolint:revive
 	mux := http.NewServeMux()
 	mux.HandleFunc("/hello", helloHandler)
 	handler := loggingMiddleware(mux, logger)
@@ -56,22 +56,7 @@ func NewServer(config config.ServerConf, logger Logger, app Application) *Server
 	}
 }
 
-func (s *Server) Start(ctx context.Context) error {
-	// var lc net.ListenConfig
-
-	// listener, err := lc.Listen(ctx, "tcp", s.config.Address)
-	// if err != nil {
-	// 	s.logger.Panic(ctx, "fail open port")
-	// }
-	// go func() {
-	// 	err := s.server.ListenAndServe(listener)
-	// 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
-	// 		s.logger.Panic(ctx, "fail start httpServer",
-	// 			attribute.Err(err),
-	// 		)
-	// 	}
-	// }()
-
+func (s *Server) Start(ctx context.Context) error { //nolint:revive
 	err := s.server.ListenAndServe()
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err

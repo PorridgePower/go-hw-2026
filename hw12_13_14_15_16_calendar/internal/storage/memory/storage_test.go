@@ -13,16 +13,23 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func newEvent(t *testing.T) storage.Event {
+	t.Helper()
+
+	now := time.Now()
+	return storage.Event{
+		Title:     "New added event",
+		UserID:    uuid.New(),
+		StartTime: now,
+		EndTime:   now.Add(time.Hour),
+	}
+}
+
 func TestEventStorageAdd(t *testing.T) {
 	ctx := context.Background()
 	s := New()
 
-	e := storage.Event{
-		Title:     "New added event",
-		UserID:    uuid.New(),
-		StartTime: time.Now(),
-		EndTime:   time.Now(),
-	}
+	e := newEvent(t)
 
 	assert.Equal(t, s.idx, 0, "idx was not inited as 0")
 
@@ -44,13 +51,7 @@ func TestEventStorageDelete(t *testing.T) {
 	ctx := context.Background()
 	s := New()
 
-	e := storage.Event{
-		Title:     "New added event",
-		UserID:    uuid.New(),
-		StartTime: time.Now(),
-		EndTime:   time.Now(),
-	}
-
+	e := newEvent(t)
 	event, _ := s.Add(ctx, &e)
 
 	assert.Equal(t, len(s.items), 1)
@@ -63,18 +64,12 @@ func TestEventStorageGet(t *testing.T) {
 	ctx := context.Background()
 	s := New()
 
-	e := storage.Event{
-		Title:     "New added event",
-		UserID:    uuid.New(),
-		StartTime: time.Now(),
-		EndTime:   time.Now(),
-	}
-
+	e := newEvent(t)
 	event, _ := s.Add(ctx, &e)
 
-	event_, err := s.Get(ctx, event.ID)
+	newEvent, err := s.Get(ctx, event.ID)
 	assert.NoError(t, err)
-	assert.Equal(t, event_, event)
+	assert.Equal(t, newEvent, event)
 }
 
 func TestEventStorageGetAll(t *testing.T) {
@@ -108,6 +103,7 @@ func TestEventStorageGetAll(t *testing.T) {
 
 	assert.Equal(t, want, got)
 }
+
 func TestEventStorageUpdate(t *testing.T) {
 	ctx := context.Background()
 	s := New()
@@ -275,5 +271,4 @@ func TestGetEventsByRange(t *testing.T) {
 			assert.ElementsMatch(t, c.expectedIDs, eventIDs)
 		})
 	}
-
 }

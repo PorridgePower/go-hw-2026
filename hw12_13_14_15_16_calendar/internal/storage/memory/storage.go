@@ -24,9 +24,9 @@ func New() *Storage {
 	}
 }
 
-func (s *Storage) Connect(ctx context.Context) error { return nil }
+func (s *Storage) Connect(_ context.Context) error { return nil }
 
-func (s *Storage) Close(ctx context.Context) error { return nil }
+func (s *Storage) Close(_ context.Context) error { return nil }
 
 func (s *Storage) getEventsInInterval(ctx context.Context, start, end time.Time) ([]storage.Event, error) {
 	events, err := s.GetAll(ctx)
@@ -43,7 +43,7 @@ func (s *Storage) getEventsInInterval(ctx context.Context, start, end time.Time)
 	return results, nil
 }
 
-func (s *Storage) Add(ctx context.Context, event *storage.Event) (storage.Event, error) {
+func (s *Storage) Add(_ context.Context, event *storage.Event) (storage.Event, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.idx++
@@ -52,7 +52,7 @@ func (s *Storage) Add(ctx context.Context, event *storage.Event) (storage.Event,
 	return *event, nil
 }
 
-func (s *Storage) Update(ctx context.Context, event storage.Event) error {
+func (s *Storage) Update(_ context.Context, event storage.Event) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	_, ok := s.items[event.ID]
@@ -63,7 +63,7 @@ func (s *Storage) Update(ctx context.Context, event storage.Event) error {
 	return nil
 }
 
-func (s *Storage) Delete(ctx context.Context, id int) error {
+func (s *Storage) Delete(_ context.Context, id int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	_, ok := s.items[id]
@@ -74,7 +74,7 @@ func (s *Storage) Delete(ctx context.Context, id int) error {
 	return nil
 }
 
-func (s *Storage) Get(ctx context.Context, id int) (storage.Event, error) {
+func (s *Storage) Get(_ context.Context, id int) (storage.Event, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	event, ok := s.items[id]
@@ -84,7 +84,7 @@ func (s *Storage) Get(ctx context.Context, id int) (storage.Event, error) {
 	return event, nil
 }
 
-func (s *Storage) GetAll(ctx context.Context) ([]storage.Event, error) {
+func (s *Storage) GetAll(_ context.Context) ([]storage.Event, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -104,13 +104,13 @@ func (s *Storage) GetEventsByDay(ctx context.Context, date time.Time) ([]storage
 
 	return s.getEventsInInterval(ctx, intervalStart, intervalEnd)
 }
+
 func (s *Storage) GetEventsByWeek(ctx context.Context, date time.Time) ([]storage.Event, error) {
 	dateUTC := date.UTC()
 	intervalStart := time.Date(dateUTC.Year(), dateUTC.Month(), dateUTC.Day(), 0, 0, 0, 0, time.UTC)
 	intervalEnd := intervalStart.AddDate(0, 0, 7)
 
 	return s.getEventsInInterval(ctx, intervalStart, intervalEnd)
-
 }
 
 func (s *Storage) GetEventsByMonth(ctx context.Context, date time.Time) ([]storage.Event, error) {

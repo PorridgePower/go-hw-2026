@@ -10,9 +10,7 @@ import (
 	"github.com/goccy/go-yaml"
 )
 
-var (
-	ErrFailParse = errors.New("fail to parse config")
-)
+var ErrFailParse = errors.New("fail to parse config")
 
 // При желании конфигурацию можно вынести в internal/config.
 // Организация конфига в main принуждает нас сужать API компонентов, использовать
@@ -43,14 +41,14 @@ type DBConf struct {
 }
 
 func NewConfig(confpath string) (Config, error) {
-
 	for _, env := range os.Environ() {
 		fmt.Println(env)
 	}
 
 	cfg := Config{
 		Logger: LoggerConf{Level: slog.LevelInfo},
-		Server: ServerConf{Host: "127.0.0.1",
+		Server: ServerConf{
+			Host: "127.0.0.1",
 			Port: 8080,
 		},
 		DB: DBConf{
