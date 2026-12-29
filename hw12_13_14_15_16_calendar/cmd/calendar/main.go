@@ -3,15 +3,17 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
-	"github.com/fixme_my_friend/hw12_13_14_15_calendar/internal/app"
-	"github.com/fixme_my_friend/hw12_13_14_15_calendar/internal/logger"
-	internalhttp "github.com/fixme_my_friend/hw12_13_14_15_calendar/internal/server/http"
-	memorystorage "github.com/fixme_my_friend/hw12_13_14_15_calendar/internal/storage/memory"
+	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/app"
+	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/config"
+	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/logger"
+	server "github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/server/http"
+	"github.com/PorridgePower/go-hw-2026/hw12_13_14_15_calendar/internal/storage/factory"
 )
 
 var configFile string
@@ -28,15 +30,30 @@ func main() {
 		return
 	}
 
-	config := NewConfig()
-	logg := logger.New(config.Logger.Level)
+	config, err := config.NewConfig(configFile)
+	if err != nil {
+		os.Exit(1)
+	}
+	logg := logger.New(&config.Logger)
 
-	storage := memorystorage.New()
-	calendar := app.New(logg, storage)
+	rootCtx := context.Background()
 
-	server := internalhttp.NewServer(logg, calendar)
+	st, err := factory.NewStorage(&config.DB, logg)
+	if err != nil {
+		os.Exit(1)
+	}
 
-	ctx, cancel := signal.NotifyContext(context.Background(),
+	if err := st.Connect(rootCtx); err != nil {
+		logg.Error(rootCtx, fmt.Sprintf("failed to start db conn: %v", err))
+		os.Exit(1)
+	}
+	defer st.Close(rootCtx)
+
+	calendar := app.New(logg, st)
+
+	server := server.NewServer(config.Server, logg, calendar)
+
+	ctx, cancel := signal.NotifyContext(rootCtx,
 		syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
 	defer cancel()
 
@@ -47,14 +64,14 @@ func main() {
 		defer cancel()
 
 		if err := server.Stop(ctx); err != nil {
-			logg.Error("failed to stop http server: " + err.Error())
+			logg.Error(ctx, "failed to stop http server: "+err.Error())
 		}
 	}()
 
-	logg.Info("calendar is running...")
+	logg.Info(rootCtx, "calendar is running...")
 
-	if err := server.Start(ctx); err != nil {
-		logg.Error("failed to start http server: " + err.Error())
+	if err := server.Start(rootCtx); err != nil {
+		logg.Error(rootCtx, fmt.Sprintf("server error: %v", err))
 		cancel()
 		os.Exit(1) //nolint:gocritic
 	}

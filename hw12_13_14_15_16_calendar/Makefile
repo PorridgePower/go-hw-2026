@@ -8,8 +8,10 @@ LDFLAGS := -X main.release="develop" -X main.buildDate=$(shell date -u +%Y-%m-%d
 POSTGRES_USER ?= postgres
 POSTGRES_PASSWORD ?= password
 POSTGRES_DB ?= backend
+POSTGRES_HOST ?= 127.0.0.1
 POSTGRES_PORT ?= 5435
 POSTGRES_CONTAINER := postgres-calendar
+MIGRATIONS := "./migrations/"
 
 #Rabbit
 RABBIT_USER ?= rabbit
@@ -40,6 +42,11 @@ build:
 	go build -v -o $(BIN) -ldflags "$(LDFLAGS)" ./cmd/calendar
 
 run: build
+	DB_PASSWORD=${POSTGRES_PASSWORD} \
+	DB_USER=${POSTGRES_USER} \
+	DB_HOST=${POSTGRES_HOST} \
+	DB_PORT=${POSTGRES_PORT} \
+	DB_NAME=${POSTGRES_DB} \
 	$(BIN) -config ./configs/config.toml
 
 build-img:
@@ -55,12 +62,15 @@ version: build
 	$(BIN) version
 
 test:
-	go test -race ./internal/... ./pkg/...
+	go test -race $$(go list -e ./internal/... ./pkg/...)
 
 install-lint-deps:
-	(which golangci-lint > /dev/null) || curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(shell go env GOPATH)/bin v1.57.2
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 
 lint: install-lint-deps
-	golangci-lint run ./...
+	golangci-lint run -c .golangci.yml ./...
 
-.PHONY: build run build-img run-img version test lint
+migrate:
+	goose postgres "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}" -v -dir ${MIGRATIONS} up
+
+.PHONY: build run build-img run-img version test lint migrate
