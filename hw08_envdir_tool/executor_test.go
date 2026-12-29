@@ -22,6 +22,8 @@ func (s *ExecutorSuite) TearDownSubTest() {
 }
 
 func (s *ExecutorSuite) TestRunCmd() {
+	script := "testdata/test_value.sh"
+
 	s.T().Run("non existing cmd", func(t *testing.T) {
 		code := RunCmd([]string{"nonexistingcmd"}, nil)
 		assert.NotZero(t, code)
@@ -29,21 +31,21 @@ func (s *ExecutorSuite) TestRunCmd() {
 
 	s.T().Run("set new var", func(t *testing.T) {
 		env := Environment{s.varName: {Value: "firstvalue", NeedRemove: false}}
-		code := RunCmd([]string{"testdata/test_value.sh", "firstvalue"}, env)
+		code := RunCmd([]string{script, "firstvalue"}, env)
 		assert.Zero(t, code)
 	})
 
 	s.T().Run("rewrite existing var", func(t *testing.T) {
 		os.Setenv(s.varName, "firstvalue")
 		env := Environment{s.varName: {Value: "secondvalue", NeedRemove: false}}
-		code := RunCmd([]string{"testdata/test_value.sh", "secondvalue"}, env)
+		code := RunCmd([]string{script, "secondvalue"}, env)
 		assert.Zero(t, code)
 	})
 
 	s.T().Run("rm existing var", func(t *testing.T) {
 		os.Setenv(s.varName, "firstvalue")
 		env := Environment{s.varName: {Value: "", NeedRemove: true}}
-		code := RunCmd([]string{"testdata/test_value.sh"}, env)
+		code := RunCmd([]string{script}, env)
 		assert.Zero(t, code)
 	})
 }

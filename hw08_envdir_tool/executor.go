@@ -1,16 +1,26 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"slices"
 	"strings"
+	"syscall"
 )
 
 // RunCmd runs a command + arguments (cmd) with environment variables from env.
 func RunCmd(cmd []string, env Environment) (returnCode int) {
-	command := exec.Command(cmd[0], cmd[1:]...)
+	if len(cmd) == 0 {
+		return 1
+	}
+
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+
+	command := exec.CommandContext(ctx, cmd[0], cmd[1:]...) //nolint:gosec
 
 	command.Stdout = os.Stdout
 	command.Stderr = os.Stderr
@@ -31,11 +41,11 @@ func RunCmd(cmd []string, env Environment) (returnCode int) {
 	}
 
 	if err := command.Start(); err != nil {
-		fmt.Fprintf(os.Stderr, "Error start command: %v", err)
+		fmt.Fprintf(os.Stderr, "Error start command: %v\n", err)
 		return 1
 	}
 	if err := command.Wait(); err != nil {
-		fmt.Fprintf(os.Stderr, "Error during exec command: %v", err)
+		fmt.Fprintf(os.Stderr, "Error during exec command: %v\n", err)
 	}
 	rc := command.ProcessState.ExitCode()
 	return rc

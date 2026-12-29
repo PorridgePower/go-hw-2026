@@ -19,7 +19,11 @@ type EnvValue struct {
 // ReadDir reads a specified directory and returns map of env variables.
 // Variables represented as files where filename is name of variable, file first line is a value.
 func ReadDir(dir string) (Environment, error) {
-	envDir, err := os.ReadDir(dir)
+	baseDir, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
+	envDir, err := os.ReadDir(baseDir)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read dir %s: %w", envDir, err)
 	}
@@ -32,9 +36,11 @@ func ReadDir(dir string) (Environment, error) {
 		if strings.Contains(fname, "=") {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(dir, fname))
+		fullPath := filepath.Join(baseDir, fname)
+
+		data, err := os.ReadFile(fullPath)
 		if err != nil {
-			return nil, fmt.Errorf("cannot read file %s: %w", fname, err)
+			return nil, fmt.Errorf("cannot read file %s: %w", fullPath, err)
 		}
 
 		if len(data) == 0 {
