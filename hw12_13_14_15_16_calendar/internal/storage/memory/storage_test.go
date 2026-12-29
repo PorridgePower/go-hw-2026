@@ -33,7 +33,7 @@ func TestEventStorageAdd(t *testing.T) {
 
 	assert.Equal(t, s.idx, 0, "idx was not inited as 0")
 
-	result, err := s.Add(ctx, &e)
+	result, err := s.Add(ctx, e)
 
 	assert.NoError(t, err)
 
@@ -52,7 +52,7 @@ func TestEventStorageDelete(t *testing.T) {
 	s := New()
 
 	e := newEvent(t)
-	event, _ := s.Add(ctx, &e)
+	event, _ := s.Add(ctx, e)
 
 	assert.Equal(t, len(s.items), 1)
 	err := s.Delete(ctx, event.ID)
@@ -65,7 +65,7 @@ func TestEventStorageGet(t *testing.T) {
 	s := New()
 
 	e := newEvent(t)
-	event, _ := s.Add(ctx, &e)
+	event, _ := s.Add(ctx, e)
 
 	newEvent, err := s.Get(ctx, event.ID)
 	assert.NoError(t, err)
@@ -76,13 +76,13 @@ func TestEventStorageGetAll(t *testing.T) {
 	ctx := context.Background()
 	s := New()
 
-	s.Add(ctx, &storage.Event{
+	s.Add(ctx, storage.Event{
 		Title:     "New added event 1",
 		UserID:    uuid.New(),
 		StartTime: time.Now(),
 		EndTime:   time.Now(),
 	})
-	s.Add(ctx, &storage.Event{
+	s.Add(ctx, storage.Event{
 		Title:     "New added event 2",
 		UserID:    uuid.New(),
 		StartTime: time.Now(),
@@ -115,7 +115,7 @@ func TestEventStorageUpdate(t *testing.T) {
 		EndTime:   time.Now(),
 	}
 
-	added, err := s.Add(ctx, &e)
+	added, err := s.Add(ctx, e)
 	assert.NoError(t, err)
 	assert.Equal(t, added.ID, 1)
 
@@ -131,7 +131,7 @@ func TestEventStorageUpdate(t *testing.T) {
 
 	got, err := s.Get(ctx, added.ID)
 	assert.NoError(t, err)
-	assert.Equal(t, expected, got, "event was not updated correctly")
+	assert.Equal(t, &expected, got, "event was not updated correctly")
 }
 
 func TestErrEventNotFound(t *testing.T) {
@@ -172,35 +172,35 @@ func TestErrEventNotFound(t *testing.T) {
 func TestGetEventsByRange(t *testing.T) {
 	ctx := context.Background()
 	s := New()
-	s.Add(ctx, &storage.Event{
+	s.Add(ctx, storage.Event{
 		ID:        1,
 		Title:     "day event",
 		UserID:    uuid.New(),
 		StartTime: time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC),
 		EndTime:   time.Date(2026, 12, 15, 11, 0, 0, 0, time.UTC),
 	})
-	s.Add(ctx, &storage.Event{
+	s.Add(ctx, storage.Event{
 		ID:        2,
 		Title:     "week event",
 		UserID:    uuid.New(),
 		StartTime: time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC),
 		EndTime:   time.Date(2026, 12, 16, 13, 0, 0, 0, time.UTC),
 	})
-	s.Add(ctx, &storage.Event{
+	s.Add(ctx, storage.Event{
 		ID:        3,
 		Title:     "week end event",
 		UserID:    uuid.New(),
 		StartTime: time.Date(2026, 12, 21, 9, 0, 0, 0, time.UTC),
 		EndTime:   time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC),
 	})
-	s.Add(ctx, &storage.Event{
+	s.Add(ctx, storage.Event{
 		ID:        4,
 		Title:     "december event",
 		UserID:    uuid.New(),
 		StartTime: time.Date(2026, 12, 30, 23, 59, 0, 0, time.UTC),
 		EndTime:   time.Date(2027, 1, 1, 0, 1, 0, 0, time.UTC),
 	})
-	s.Add(ctx, &storage.Event{
+	s.Add(ctx, storage.Event{
 		ID:        5,
 		Title:     "january event",
 		UserID:    uuid.New(),

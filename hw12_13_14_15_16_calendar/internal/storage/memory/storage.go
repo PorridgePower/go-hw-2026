@@ -43,13 +43,14 @@ func (s *Storage) getEventsInInterval(ctx context.Context, start, end time.Time)
 	return results, nil
 }
 
-func (s *Storage) Add(_ context.Context, event *storage.Event) (storage.Event, error) {
+func (s *Storage) Add(_ context.Context, event storage.Event) (*storage.Event, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.idx++
 	event.ID = s.idx
-	s.items[s.idx] = *event
-	return *event, nil
+	s.items[s.idx] = event
+	copyEvent := event
+	return &copyEvent, nil
 }
 
 func (s *Storage) Update(_ context.Context, event storage.Event) error {
@@ -74,14 +75,15 @@ func (s *Storage) Delete(_ context.Context, id int) error {
 	return nil
 }
 
-func (s *Storage) Get(_ context.Context, id int) (storage.Event, error) {
+func (s *Storage) Get(_ context.Context, id int) (*storage.Event, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	event, ok := s.items[id]
 	if !ok {
-		return storage.Event{}, storage.ErrEventNotFound
+		return nil, storage.ErrEventNotFound
 	}
-	return event, nil
+	copyEvent := event
+	return &copyEvent, nil
 }
 
 func (s *Storage) GetAll(_ context.Context) ([]storage.Event, error) {

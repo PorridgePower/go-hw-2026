@@ -13,10 +13,10 @@ type Logger interface {
 }
 
 type Storage interface {
-	Add(ctx context.Context, event *Event) (Event, error)
+	Add(ctx context.Context, event Event) (*Event, error)
 	Update(ctx context.Context, event Event) error
 	Delete(ctx context.Context, id int) error
-	Get(ctx context.Context, id int) (Event, error)
+	Get(ctx context.Context, id int) (*Event, error)
 	GetAll(ctx context.Context) ([]Event, error)
 
 	GetEventsByDay(ctx context.Context, date time.Time) ([]Event, error)

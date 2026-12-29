@@ -98,7 +98,7 @@ func (s *Storage) getEventsInInterval(ctx context.Context, start, end time.Time)
 	return results, rows.Err()
 }
 
-func (s *Storage) Add(ctx context.Context, event *storage.Event) (storage.Event, error) {
+func (s *Storage) Add(ctx context.Context, event storage.Event) (*storage.Event, error) {
 	stmt := `insert into events (title, description, user_id, starts_at, ends_at)
 			values ($1, $2, $3, $4, $5)
 			returning id, title, description, user_id, starts_at, ends_at`
@@ -111,9 +111,10 @@ func (s *Storage) Add(ctx context.Context, event *storage.Event) (storage.Event,
 		event.EndTime,
 	).Scan(&e.ID, &e.Title, &e.Description, &e.UserID, &e.StartTime, &e.EndTime)
 	if err != nil {
-		return storage.Event{}, fmt.Errorf("event add: %w", err)
+		return nil, fmt.Errorf("event add: %w", err)
 	}
-	return e, nil
+	copyEvent := e
+	return &copyEvent, nil
 }
 
 func (s *Storage) Update(ctx context.Context, event storage.Event) error {
@@ -153,18 +154,19 @@ func (s *Storage) Delete(ctx context.Context, id int) error {
 	return nil
 }
 
-func (s *Storage) Get(ctx context.Context, id int) (storage.Event, error) {
+func (s *Storage) Get(ctx context.Context, id int) (*storage.Event, error) {
 	query := `select id, title, description, user_id, starts_at, ends_at 
 			from events where id=$1`
 	var event storage.Event
 	err := s.dbConnect.GetContext(ctx, &event, query, id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return storage.Event{}, storage.ErrEventNotFound
+		return nil, storage.ErrEventNotFound
 	}
 	if err != nil {
-		return storage.Event{}, fmt.Errorf("event get: %w", err)
+		return nil, fmt.Errorf("event get: %w", err)
 	}
-	return event, nil
+	copyEvent := event
+	return &copyEvent, nil
 }
 
 func (s *Storage) GetAll(ctx context.Context) ([]storage.Event, error) {
